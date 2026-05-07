@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jahan Movie Metadata RAG</title>
+    <style>
+        :root {
+            --bg-top: #eef2ff;
+            --bg-mid: #f8fafc;
+            --bg-bottom: #fdf2f8;
+            --card: rgba(255, 255, 255, 0.9);
+            --text: #1f2937;
+            --muted: #64748b;
+            --primary: #6d28d9;
+            --primary-2: #2563eb;
+            --primary-hover: #5b21b6;
+            --border: #dbe3ef;
+            --error-bg: #fee2e2;
+            --error-text: #b91c1c;
+            --answer-bg: #ecfeff;
+            --answer-border: #06b6d4;
+            --table-head: #eef2ff;
+            --table-stripe: #fbfdff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bottom) 100%);
+            min-height: 100vh;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            width: min(1100px, 92vw);
+            margin: 2rem auto;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid rgba(219, 227, 239, 0.9);
+            border-radius: 16px;
+            box-shadow: 0 14px 40px rgba(15, 23, 42, 0.1);
+            backdrop-filter: blur(4px);
+            padding: 1.35rem;
+            margin-bottom: 1.2rem;
+        }
+
+        h1, h2 {
+            margin: 0 0 0.75rem;
+        }
+
+        h1 {
+            font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-2) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        h2 {
+            color: #312e81;
+            font-size: 1.35rem;
+        }
+
+        .subtitle {
+            margin-top: 0;
+            color: var(--muted);
+        }
+
+        form {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            flex: 1 1 600px;
+            padding: 0.9rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 1rem;
+            background: #fff;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-2) 100%);
+            color: #fff;
+            padding: 0.9rem 1.25rem;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            cursor: pointer;
+            min-width: 140px;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.24);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.02);
+            box-shadow: 0 12px 24px rgba(99, 102, 241, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 0.75rem;
+            color: #4338ca;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .error {
+            background: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 0.9rem;
+            margin-top: 0.75rem;
+            white-space: pre-wrap;
+        }
+
+        .answer {
+            background: var(--answer-bg);
+            border: 1px solid var(--answer-border);
+            border-radius: 12px;
+            padding: 1.05rem;
+            white-space: pre-wrap;
+            box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.1);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 0.7rem;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: var(--table-head);
+            font-size: 0.9rem;
+            color: #3730a3;
+        }
+
+        td {
+            font-size: 0.92rem;
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--table-stripe);
+        }
+
+        tbody tr:hover {
+            background: #eef6ff;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                width: 95vw;
+                margin: 1rem auto;
+            }
+
+            .card {
+                padding: 1rem;
+            }
+
+            input[type="text"], button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Jahan Movie Metadata RAG</h1>
+            <p class="subtitle">Ask questions grounded in retrieved movie metadata.</p>
+
+            <form method="POST" id="query-form">
+                <input
+                    type="text"
+                    name="question"
+                    placeholder="Example: Find movies about space travel and exploration."
+                    value="{{ question }}"
+                    required
+                />
+                <button type="submit" id="submit-btn">Ask</button>
+            </form>
+
+            <div class="loading" id="loading-state">Retrieving movies and generating answer...</div>
+
+            {% if error %}
+            <div class="error">{{ error }}</div>
+            {% endif %}
+        </div>
+
+        {% if rows %}
+        <div class="card">
+            <h2>Top 5 Retrieved Movies</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Overview (truncated)</th>
+                            <th>Genres</th>
+                            <th>Release Date</th>
+                            <th>Vote Average</th>
+                            <th>Similarity Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>{{ row.title }}</td>
+                            <td>
+                                {% if row.overview %}
+                                    {{ row.overview[:220] }}{% if row.overview|length > 220 %}...{% endif %}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ row.genres or "N/A" }}</td>
+                            <td>{{ row.release_date or "N/A" }}</td>
+                            <td>
+                                {% if row.vote_average is not none %}
+                                    {{ "%.1f"|format(row.vote_average) }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ "%.4f"|format(row.similarity_score) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if answer %}
+        <div class="card">
+            <h2>LLM Answer</h2>
+            <div class="answer">{{ answer }}</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const form = document.getElementById("query-form");
+        const submitBtn = document.getElementById("submit-btn");
+        const loadingState = document.getElementById("loading-state");
+
+        form.addEventListener("submit", function () {
+            loadingState.style.display = "block";
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Loading...";
+        });
+    </script>
+</body>
+</html>
